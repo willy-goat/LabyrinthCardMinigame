@@ -1,0 +1,2607 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Labyrinth Card Minigame</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        background: #222;
+        color: #eee;
+        padding: 20px;
+      }
+      h1,
+      h2,
+      h3 {
+        margin-top: 0;
+      }
+      button {
+        margin: 4px;
+        padding: 8px 12px;
+        background: linear-gradient(#f0f0f0, #dcdcdc);
+        color: #111;
+        border: 1px solid #aaa;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        transition: transform 0.12s ease, box-shadow 0.12s ease,
+          background 0.12s ease;
+      }
+      button:hover:not(.disabled) {
+        background: linear-gradient(#fff7cc, #f0e0a0);
+        border-color: gold;
+        box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      }
+      button.used {
+        background: linear-gradient(#cfcfcf, #bdbdbd);
+        color: #555;
+        border-color: #999;
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+        transform: none;
+      }
+      button.used:hover {
+        background: linear-gradient(#cfcfcf, #bdbdbd);
+        border-color: #999;
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+      }
+      button.disabled {
+        opacity: 0.45;
+        pointer-events: none;
+        box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.3);
+      }
+      button.player-remove {
+        background: linear-gradient(#f8d7da, #f1b0b7);
+        border-color: #cc6b6b;
+        color: #600;
+      }
+      button.player-remove:hover {
+        background: linear-gradient(#fbeaea, #f3bcbc);
+      }
+      input[type="number"] {
+        width: 60px;
+      }
+      #river {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        flex-wrap: nowrap;
+      }
+      #confirmBar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 20px;
+        background: rgba(20, 20, 20, 0.95);
+        border-top: 2px solid gold;
+        z-index: 50;
+      }
+      #confirmBar button {
+        font-size: 1rem;
+        padding: 6px 14px;
+      }
+      #confirmRestartBtn {
+        background: linear-gradient(#f8d7da, #f1b0b7);
+        border-color: #cc6b6b;
+        color: #600;
+      }
+      #settingsModal .panel {
+        margin-bottom: 12px;
+      }
+      #settingsModal .panel-header {
+        border-left: 5px solid #c0c0c0;
+      }
+      #settingsModal label {
+        display: block;
+      }
+      #settingsModal input[type="number"],
+      #settingsModal input[type="checkbox"] {
+        float: right;
+      }
+      .setting-locked {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .trap-config-input {
+        width: 60px;
+        text-align: right;
+      }
+      .trap-config-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+        gap: 12px;
+      }
+      .trap-config-label strong {
+        cursor: help;
+        border-bottom: 1px dotted #c0c0c0;
+        flex: 1;
+      }
+      .trap-config-description {
+        display: block;
+        margin: 0 0 12px 0;
+        font-size: 0.9rem;
+        opacity: 0.9;
+      }
+      #settingsTInput {
+        float: right;
+      }
+      .active-pane {
+        outline: 3px solid gold;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .panel {
+        background: #333;
+        padding: 10px;
+        border-radius: 8px;
+        flex: 1;
+        min-width: 260px;
+      }
+      .card {
+        width: 120px;
+        height: 160px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        text-align: center;
+        padding: 6px;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      }
+      .card:hover {
+        transform: translateY(-8px);
+        transition: transform 0.12s ease, box-shadow 0.12s ease;
+      }
+      .card[title] {
+        cursor: help;
+      }
+      .card.disabled {
+        opacity: 0.35;
+        pointer-events: none;
+        filter: grayscale(70%);
+      }
+      .card.resolved {
+        outline: 3px solid gold;
+        box-shadow: 0 0 16px rgba(255, 215, 0, 0.7);
+      }
+      .card-label {
+        display: block;
+        margin-bottom: 10px;
+        font-weight: bold;
+        font-size: 0.85rem;
+        opacity: 0.9;
+      }
+      .deadend {
+        background: #7a2e2e;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5),
+          inset 0 0 12px rgba(0, 0, 0, 0.4);
+      }
+      .rightpath {
+        background: #2e7a3a;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4),
+          0 0 12px rgba(63, 191, 107, 0.5);
+      }
+      .monster {
+        background: #7a6a2e;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6),
+          0 0 14px rgba(180, 160, 60, 0.45);
+      }
+      .trap {
+        background: #2e4a7a;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4),
+          0 0 10px rgba(80, 130, 220, 0.45);
+      }
+      .mystery {
+        background: #6a2e7a;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4),
+          0 0 14px rgba(190, 90, 220, 0.5);
+      }
+      .treasure {
+        background: #7a5a2e;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4),
+          0 0 16px rgba(230, 190, 90, 0.55);
+      }
+      .face-down {
+        background: #444;
+        box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5),
+          inset 0 0 10px rgba(0, 0, 0, 0.4);
+      }
+      .disabled {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+      .log {
+        max-height: 200px;
+        overflow: auto;
+        background: #111;
+        padding: 8px;
+        font-size: 0.9em;
+      }
+      .modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.8);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+      }
+      .modal-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 20px;
+      }
+      .modal-content {
+        background: #333;
+        padding: 20px;
+        border-radius: 10px;
+        max-width: 575px;
+        width: 100%;
+        min-height: 240px;
+      }
+      .action-description {
+        display: block;
+        margin-top: 12px;
+        padding: 10px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+        background: #1f1f1f;
+        border: 1px solid #444;
+        border-radius: 6px;
+        color: #ddd;
+        min-height: 4.5em;
+        transition: opacity 0.15s ease;
+      }
+      .status-header {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 10px;
+      }
+      .dc-badge {
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        background: linear-gradient(#333, #111);
+        border: 2px solid #c0c0c0;
+        box-shadow: 0 0 8px rgba(192, 192, 192, 0.3);
+      }
+      .status-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .stat-label {
+        font-size: 1.1rem;
+        opacity: 0.85;
+        margin-bottom: 2px;
+      }
+      .stat-bar {
+        height: 12px;
+        background: #111;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid #555;
+      }
+      .stat-fill {
+        height: 100%;
+        width: 0%;
+        transition: width 0.3s ease;
+      }
+      .stat-value {
+        font-size: 1.1rem;
+        opacity: 0.85;
+        margin-top: 2px;
+      }
+      .deck-info {
+        display: flex;
+        justify-content: space-between;
+        font-size: 1.1rem;
+        opacity: 0.9;
+        margin-top: 6px;
+      }
+      .stat-fill.danger {
+        animation: pulse 1.2s infinite;
+      }
+      @keyframes pulse {
+        0% {
+          filter: brightness(1);
+        }
+        50% {
+          filter: brightness(1.4);
+        }
+        100% {
+          filter: brightness(1);
+        }
+      }
+      .player-track {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .player-track li {
+        padding: 6px 10px;
+        border-radius: 6px;
+        background: linear-gradient(#3a3a3a, #2b2b2b);
+        border-left: 4px solid #555;
+        font-size: 0.9rem;
+        opacity: 0.75;
+        transition: all 0.15s ease;
+      }
+      .player-track li.active {
+        opacity: 1;
+        font-weight: 700;
+        font-size: 1rem;
+        padding: 10px 12px;
+        border-radius: 6px;
+        background: linear-gradient(#2f2f2f, #262626);
+        border-left: 5px solid gold;
+        box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.4),
+          0 0 10px rgba(255, 215, 0, 0.35);
+      }
+      .player-track li.up-next {
+        opacity: 0.9;
+        border-left-color: #aaa;
+      }
+      .player-track li.future {
+        opacity: 0.85;
+      }
+      .player-track li.skipped {
+        text-decoration: line-through;
+        opacity: 0.6;
+      }
+      .player-active-label {
+        display: block;
+        font-size: 0.7rem;
+        opacity: 0.75;
+        letter-spacing: 0.08em;
+      }
+      .player-active-name {
+        display: block;
+        font-size: 1.1rem;
+        font-weight: 700;
+      }
+      .panel-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: -10px -10px 10px -10px;
+        padding: 8px 12px;
+        border-bottom: 2px solid #444;
+        background: linear-gradient(#2f2f2f, #262626);
+        border-radius: 8px 8px 0 0;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .panel-header .icon {
+        display: none;
+      }
+      .panel-header.status {
+        border-left: 5px solid #c0c0c0;
+      }
+      .panel-header.actions {
+        border-left: 5px solid #c0c0c0;
+      }
+      .panel-header.river {
+        border-left: 5px solid #c0c0c0;
+      }
+      .panel-header.log {
+        border-left: 5px solid #c0c0c0;
+      }
+      .panel-header.debug {
+        border-left: 5px solid #c44;
+        background: linear-gradient(#3a2a2a, #2a1e1e);
+        border-bottom-color: #c44;
+      }
+      .panel-header.player-order {
+        border-left: 5px solid #c0c0c0;
+      }
+      .active-pane > .panel-header {
+        box-shadow: 0 0 12px rgba(255, 215, 0, 0.35);
+      }
+      .panel-header.player-order {
+        background: linear-gradient(#2f2f2f, #262626);
+        border-bottom-color: #c0c0c0;
+      }
+      .game-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+        padding: 12px 20px;
+        font-size: 1.8rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        background: linear-gradient(#333, #111);
+        border-radius: 12px;
+        border: 2px solid #c0c0c0;
+      }
+      .game-title .title-text {
+        flex: 1;
+        text-align: center;
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+      }
+      .game-title .title-buttons {
+        display: flex;
+        gap: 8px;
+      }
+      .debug-container {
+        position: relative;
+        background: #111;
+        border: 1px solid #c44;
+        border-radius: 6px;
+        padding: 8px;
+        margin-top: 8px;
+        max-height: 200px;
+        overflow: auto;
+        padding-right: 40px;
+      }
+      .debug-container pre {
+        margin: 0;
+        font-size: 0.85rem;
+        color: #eee;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .copy-debug-btn {
+        position: sticky;
+        float: right;
+        top: 8px;
+        right: 8px;
+        background: transparent;
+        border: none;
+        color: #eee;
+        font-size: 1rem;
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 4px;
+        transition: background 0.15s ease;
+        z-index: 10;
+      }
+      .copy-debug-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .help-tabs {
+        display: flex;
+        gap: 6px;
+        margin: 12px 0 0 0;
+        border-bottom: 1px solid #555;
+      }
+      .help-tabs button {
+        background: #2a2a2a;
+        color: #e6e6e6;
+        border: 1px solid #555;
+        border-bottom: none;
+        border-radius: 6px 6px 0 0;
+        margin: 0;
+        padding: 6px 12px;
+        cursor: pointer;
+        font-size: 0.85rem;
+        transition: background 0.12s ease, color 0.12s ease,
+          box-shadow 0.12s ease;
+      }
+      .help-tabs button:hover:not(.active) {
+        background: #3a3a3a;
+        color: #fff;
+        box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.08);
+      }
+      .help-tabs button.active {
+        /* background: #333; */
+        background: #1f1f1f;
+        color: #fff;
+        border-color: gold;
+        box-shadow: 0 -2px 8px rgba(255, 215, 0, 0.3);
+      }
+      .help-content {
+        background: #1f1f1f;
+        border: 1px solid #555;
+        border-top: none;
+        border-radius: 0 6px 6px 6px;
+        padding: 12px;
+        max-height: 300px;
+        overflow-y: auto;
+        font-size: 0.9rem;
+        line-height: 1.4;
+      }
+      .help-panel {
+        display: none;
+      }
+      .help-panel.active {
+        display: block;
+      }
+      .help-cards-layout {
+        display: flex;
+        gap: 16px;
+        align-items: flex-start;
+      }
+      .help-card-preview {
+        width: 300px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .help-card-preview .card {
+        width: 120px;
+        height: 160px;
+      }
+      .help-card-desc {
+        width: 100%;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        padding: 8px 10px;
+        background: #1a1a1a;
+        border: 1px solid #444;
+        border-radius: 6px;
+        text-align: center;
+        color: #ddd;
+        min-height: 2em;
+      }
+      .help-card-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        min-width: 160px;
+      }
+      .help-card-list li {
+        padding: 6px 8px;
+        cursor: pointer;
+        border-radius: 6px;
+        font-weight: 600;
+        opacity: 0.9;
+      }
+      .help-card-list li:hover {
+        background: #2a2a2a;
+        opacity: 1;
+      }
+      .help-button {
+        margin-left: auto;
+        padding: 6px 10px;
+        font-size: 1.2rem;
+        line-height: 1;
+        background: linear-gradient(#f0f0f0, #dcdcdc);
+        color: #111;
+        border: 1px solid #aaa;
+        border-radius: 999px;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3),
+          inset 0 1px 0 rgba(255, 255, 255, 0.8);
+        transition: transform 0.12s ease, box-shadow 0.12s ease,
+          background 0.12s ease;
+      }
+      .help-button:hover {
+        background: linear-gradient(#fff7cc, #f0e0a0);
+        border-color: gold;
+        box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        transform: translateY(-1px);
+      }
+      .help-button:active {
+        transform: translateY(0);
+        box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+      .help-footer {
+        text-align: right;
+        margin-top: 16px;
+      }
+      #help-about {
+        font-size: 0.95rem;
+        line-height: 1.5;
+      }
+      #help-about .about-block {
+        margin-bottom: 0.75rem;
+      }
+      #help-about .source {
+        margin-top: 1rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid #444;
+        font-size: 0.9rem;
+        color: #ccc;
+      }
+      #help-about .source a {
+        color: #ffd966;
+        text-decoration: none;
+      }
+      #help-about .source a:hover {
+        text-decoration: underline;
+      }
+      #help-about .copyright {
+        margin-top: 1.25rem;
+        font-size: 0.8rem;
+        color: #999;
+        text-align: right;
+      }
+      #help-about .source a::after {
+        content: " ↗";
+        font-size: 0.75em;
+        opacity: 0.7;
+      }
+      .setting-locked {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- SETTINGS MODAL -->
+    <div id="settingsModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2>Settings</h2>
+        <div class="row">
+          <div class="panel pre-game-only">
+            <div class="panel-header player-order">
+              <span class="title">Players</span>
+            </div>
+            <div id="playerInputs"></div>
+            <button id="addPlayerBtn">Add Player</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header status">
+              <span class="title">Labyrinth Settings</span>
+            </div>
+
+            <label>
+              Base DC:
+              <input id="settingsDcInput" type="number" min="0" /> </label
+            ><br />
+            <label>
+              Right Path Cards to Win:
+              <input id="settingsRpWinInput" type="number" min="1" /> </label
+            ><br />
+            <label>
+              Right Path Cards:
+              <input id="settingsRpInput" type="number" min="1" /> </label
+            ><br />
+            <label>
+              Dead End Cards:
+              <input id="settingsDeInput" type="number" min="3" /> </label
+            ><br />
+            <label>
+              Monster Cards:
+              <input id="settingsMInput" type="number" min="1" /> </label
+            ><br />
+            <label>
+              Trap Cards Enabled:
+              <input id="settingsTInput" type="checkbox" checked /></label
+            ><br />
+            <label>
+              Mystery Cards:
+              <input id="settingsMyInput" type="number" min="0" /> </label
+            ><br />
+            <label>
+              Treasure Cards:
+              <input id="settingsTrInput" type="number" min="0" /> </label
+            ><br />
+            <label>
+              All 5 Actions Available
+              <input id="settingsAllActionsInput" type="checkbox" /> </label
+            ><br />
+            <label>
+              Debug Mode
+              <input id="settingsDebugInput" type="checkbox" />
+            </label>
+          </div>
+
+          <div class="panel" id="trapConfigPanel">
+            <div class="panel-header status">
+              <span class="title">Trap Card Configuration</span>
+            </div>
+            <p class="trap-config-description">Configure trap card types:</p>
+
+            <label class="trap-config-label">
+              <strong title="The effects of this trap are determined by the DM"
+                >Generic Triggered Trap</strong
+              >
+              <input
+                id="settingsTrapGenericInput"
+                type="number"
+                min="0"
+                class="trap-config-input"
+              />
+            </label>
+
+            <label class="trap-config-label">
+              <strong title="Adds a Dead End card to the River after it clears"
+                >Dead End Trap</strong
+              >
+              <input
+                id="settingsTrapDeadEndInput"
+                type="number"
+                min="0"
+                class="trap-config-input"
+              />
+            </label>
+
+            <label class="trap-config-label">
+              <strong
+                title="Adds a Monster card to top of deck, current player skips next turn"
+                >Monster Trap</strong
+              >
+              <input
+                id="settingsTrapMonsterInput"
+                type="number"
+                min="0"
+                class="trap-config-input"
+              />
+            </label>
+
+            <label class="trap-config-label">
+              <strong
+                title="Removes a Right Path from discard (won't go below starting count)"
+                >Discard Right Path Trap</strong
+              >
+              <input
+                id="settingsTrapDiscardInput"
+                type="number"
+                min="0"
+                class="trap-config-input"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="startGameBtn" class="pre-game-only">Start Game</button>
+          <button id="applySettingsBtn" class="mid-game-only">
+            Apply Changes
+          </button>
+          <button id="closeSettingsBtn" class="mid-game-only">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME -->
+    <div id="game" style="display: none">
+      <div class="game-title">
+        <span class="title-text">Labyrinth Card Minigame</span>
+        <div class="title-buttons">
+          <button id="helpBtn" class="help-button" title="How to Play (H)">
+            ❓
+          </button>
+          <button id="settingsBtn" class="help-button" title="Settings (S)">
+            ⚙️
+          </button>
+          <button
+            id="restartHdrBtn"
+            class="help-button"
+            title="Restart Game (R)"
+          >
+            🔄
+          </button>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="panel">
+          <div class="panel-header status">
+            <span class="title">Status</span>
+          </div>
+          <div class="row">
+            <div class="panel">
+              <div class="panel-header player-order">
+                <span class="title">Turn Order</span>
+              </div>
+              <ul id="playerList"></ul>
+            </div>
+            <div class="panel">
+              <div class="status-header">
+                <div class="dc-badge">DC <span id="dcValue">13</span></div>
+              </div>
+              <div class="status-stats">
+                <div class="stat">
+                  <div class="stat-label">Right Path</div>
+                  <div class="stat-bar">
+                    <div id="progressBar" class="stat-fill rightpath"></div>
+                  </div>
+                  <div class="stat-value">
+                    <span id="progress">0</span> /
+                    <span id="progressMax">5</span>
+                  </div>
+                </div>
+                <div class="stat">
+                  <div class="stat-label">Monster Threat</div>
+                  <div class="stat-bar">
+                    <div id="monsterBar" class="stat-fill monster"></div>
+                  </div>
+                  <div class="stat-value">
+                    <span id="monster">0</span> / <span id="monsterMax">2</span>
+                  </div>
+                </div>
+              </div>
+              <div class="deck-info">
+                <div>🂠 Deck: <strong id="deckCount"></strong></div>
+                <div>🗑 Discard: <strong id="discardCount"></strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="panel">
+          <div class="panel-header actions">
+            <span class="title">Actions</span>
+          </div>
+          <div id="actions"></div>
+          <div id="actionDescription" class="action-description">
+            Hover over an action to see its description.
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel">
+            <div class="panel-header river">
+              <span class="title">River</span>
+            </div>
+          </div>
+          <div id="river"></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="panel">
+          <div class="panel-header log">
+            <span class="title">Log</span>
+          </div>
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+
+      <div class="row" id="debugRow">
+        <div class="panel">
+          <div class="panel-header debug">
+            <span class="title">Debug</span>
+          </div>
+          <div class="debug-container">
+            <button
+              id="copyDebugBtn"
+              class="copy-debug-btn"
+              title="Copy debug info"
+            >
+              📋
+            </button>
+            <pre id="debug"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKIP TURN MODAL -->
+    <div id="skipTurnModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2>Turn Skipped!</h2>
+        <p id="skipTurnMessage">
+          Your turn is skipped because of a trap from last turn.
+        </p>
+        <button id="skipTurnBtn">Continue</button>
+      </div>
+    </div>
+
+    <!-- TRAP MODAL -->
+    <div id="trapModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2 id="trapModalTitle">🪤 Trap Triggered!</h2>
+        <p id="trapModalDescription"></p>
+        <button id="trapModalBtn">Continue</button>
+      </div>
+    </div>
+
+    <!-- MONSTER MODAL -->
+    <div id="monsterModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2>Monster Encounter!</h2>
+        <p>The monster catches up to the party. Resolve combat at the table.</p>
+        <button id="endMonsterBtn">Combat Resolved</button>
+      </div>
+    </div>
+
+    <!-- ACTION MODAL -->
+    <div id="actionModal" class="modal" style="display: none">
+      <div class="modal-content" id="actionContent"></div>
+    </div>
+
+    <!-- DC MODAL -->
+    <div id="dcModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2>DC Check</h2>
+        <p>Did the player pass the check?</p>
+        <button id="dcPassBtn">Pass</button>
+        <button id="dcFailBtn">Fail</button>
+      </div>
+    </div>
+
+    <!-- RESOLUTION CONFIRM BAR -->
+    <div id="confirmBar">
+      <span id="confirmText">Card resolved. Review the River.</span>
+      <button id="confirmContinueBtn">Continue</button>
+    </div>
+
+    <!-- VICTORY MODAL -->
+    <div id="victoryModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2>Victory!</h2>
+        <p>
+          The party has discovered enough Right Paths and escapes the Labyrinth!
+        </p>
+        <button id="restartBtn">Restart Game</button>
+      </div>
+    </div>
+
+    <!-- RESTART CONFIRM MODAL -->
+    <div id="restartModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2>Restart Game?</h2>
+        <p>
+          This will end the current game and return you to the setup screen.
+          <br />
+          All progress will be lost.
+        </p>
+
+        <div class="modal-actions">
+          <button id="cancelRestartBtn">Cancel</button>
+          <button id="confirmRestartBtn">Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HELP MODAL -->
+    <div id="helpModal" class="modal" style="display: none">
+      <div class="modal-content">
+        <h2>How to Play</h2>
+
+        <div class="help-tabs">
+          <button data-tab="overview" class="active">Overview</button>
+          <button data-tab="turns">Turn Flow</button>
+          <button data-tab="actions">Actions</button>
+          <button data-tab="cards">Cards</button>
+          <button data-tab="win">Win / Lose</button>
+          <button data-tab="about">About</button>
+        </div>
+
+        <div class="help-content">
+          <div class="help-panel active" id="help-overview">
+            <p>
+              The party is lost in a shifting labyrinth. Each turn, players take
+              actions to manipulate fate, then face the River to see what lies
+              ahead.
+            </p>
+            <p>
+              Your goal is to uncover enough <strong>Right Path</strong> cards
+              before the <strong>Monster Threat</strong> overwhelms the party.
+            </p>
+          </div>
+
+          <div class="help-panel" id="help-turns">
+            <ol>
+              <li>
+                <strong>Action Phase:</strong> The active player selects one
+                available Action and makes a DC check.
+              </li>
+              <li>
+                <strong>Pass:</strong> The Action takes effect.
+                <br />
+                <strong>Fail:</strong> The Action is lost with no effect.
+              </li>
+              <li>
+                <strong>River Phase:</strong> Resolve one face-down River card.
+              </li>
+              <li>
+                <strong>Cleanup:</strong> Discard remaining cards, check Monster
+                Threat, advance to the next player.
+              </li>
+            </ol>
+          </div>
+
+          <div class="help-panel" id="help-actions">
+            <ul>
+              <li>
+                <strong>Forge a Path (STR):</strong>
+                Add 2 Right Path cards to the discard pile.
+              </li>
+              <li>
+                <strong>Scout Ahead (DEX):</strong>
+                Reveal the top deck card and a River card. Choose one to
+                resolve.
+              </li>
+              <li>
+                <strong>It's Elementary! (INT):</strong>
+                Draw 3 cards. Place 1 on the bottom, shuffle the rest on top.
+              </li>
+              <li>
+                <strong>Careful Consideration (WIS):</strong>
+                Reveal 2 River cards. Choose one to resolve.
+              </li>
+              <li>
+                <strong>Boost Morale (CHA):</strong>
+                Remove a revealed Dead End and replace it with a new face-down
+                card.
+              </li>
+            </ul>
+          </div>
+          <div class="help-panel" id="help-cards">
+            <div class="help-cards-layout">
+              <ul class="help-card-list">
+                <li data-card="rightpath" data-desc="Progress toward escape.">
+                  Right Path
+                </li>
+                <li
+                  data-card="deadend"
+                  data-desc="No effect, but too many invite danger."
+                >
+                  Dead End
+                </li>
+                <li data-card="monster" data-desc="Increases Monster Threat.">
+                  Monster
+                </li>
+                <li data-card="trap" data-desc="Triggers a complication.">
+                  Trap
+                </li>
+                <li data-card="mystery" data-desc="An unexpected twist.">
+                  Mystery
+                </li>
+                <li data-card="treasure" data-desc="A reward or boon.">
+                  Treasure
+                </li>
+              </ul>
+              <div class="help-card-preview">
+                <div id="helpCardPreview" class="card rightpath">
+                  Right Path
+                </div>
+                <div id="helpCardDesc" class="help-card-desc">
+                  Hover over a card name to see details.
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="help-panel" id="help-win">
+            <p>
+              <strong>Victory:</strong> Collect enough Right Path cards to
+              escape the Labyrinth.
+            </p>
+            <p>
+              <strong>Monster Encounter:</strong> When Monster Threat reaches
+              its limit, resolve a Monster encounter before continuing.
+            </p>
+          </div>
+
+          <div class="help-panel" id="help-about">
+            <div class="about-block">
+              <strong>Labyrinth Card Maze</strong> is based on the labyrinth
+              exploration system originally created by Reddit user
+              <em>_Amazing_Wizard</em>
+              (AmazingWizard on YouTube).
+            </div>
+
+            <div class="about-block">
+              This is a fan-made digital implementation designed for tabletop
+              RPG use.
+            </div>
+
+            <div class="about-block source">
+              <strong>Source / Inspiration</strong><br />
+              <a
+                href="https://docs.google.com/document/d/11ZsTOh40-sMvukWXMtDOP5hli_DdYm2HtmMXL5ooa00/edit?tab=t.0#heading=h.fq3q60iartq9"
+                target="_blank"
+                rel="noopener"
+                >Original Labyrinth Rules Document</a
+              ><br />
+              <a
+                href="https://www.youtube.com/watch?v=vH-lJVCpDJ4"
+                target="_blank"
+                rel="noopener"
+                >Running a Maze or Labyrinth with Cards (D&D 5e) -
+                AmazingWizard</a
+              >
+            </div>
+
+            <div class="about-block copyright">
+              Created by Nick Bennett © 2026
+            </div>
+          </div>
+        </div>
+
+        <div class="help-footer">
+          <button id="closeHelpBtn">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // =======================
+      // DOM REFERENCES
+      // =======================
+      const game = document.getElementById("game");
+      const playerInputs = document.getElementById("playerInputs");
+      const addPlayerBtn = document.getElementById("addPlayerBtn");
+      const startGameBtn = document.getElementById("startGameBtn");
+      const applySettingsBtn = document.getElementById("applySettingsBtn");
+      const settingsTrapGenericInput = document.getElementById(
+        "settingsTrapGenericInput"
+      );
+      const settingsTrapDeadEndInput = document.getElementById(
+        "settingsTrapDeadEndInput"
+      );
+      const settingsTrapMonsterInput = document.getElementById(
+        "settingsTrapMonsterInput"
+      );
+      const settingsTrapDiscardInput = document.getElementById(
+        "settingsTrapDiscardInput"
+      );
+      const trapConfigPanel = document.getElementById("trapConfigPanel");
+      const riverEl = document.getElementById("river");
+      const actionsEl = document.getElementById("actions");
+      const actionDescriptionEl = document.getElementById("actionDescription");
+      const logEl = document.getElementById("log");
+      const monsterModal = document.getElementById("monsterModal");
+      const endMonsterBtn = document.getElementById("endMonsterBtn");
+      const actionModal = document.getElementById("actionModal");
+      const actionContent = document.getElementById("actionContent");
+      const playerListEl = document.getElementById("playerList");
+      const debugRow = document.getElementById("debugRow");
+      const debugEl = document.getElementById("debug");
+      const dcModal = document.getElementById("dcModal");
+      const dcPassBtn = document.getElementById("dcPassBtn");
+      const dcFailBtn = document.getElementById("dcFailBtn");
+      const confirmBar = document.getElementById("confirmBar");
+      const dcValue = document.getElementById("dcValue");
+      const progressBar = document.getElementById("progressBar");
+      const progressMax = document.getElementById("progressMax");
+      const monsterBar = document.getElementById("monsterBar");
+      const monsterMax = document.getElementById("monsterMax");
+      const confirmContinueBtn = document.getElementById("confirmContinueBtn");
+      const copyDebugBtn = document.getElementById("copyDebugBtn");
+      const victoryModal = document.getElementById("victoryModal");
+      const helpBtn = document.getElementById("helpBtn");
+      const helpModal = document.getElementById("helpModal");
+      const helpCardPreview = document.getElementById("helpCardPreview");
+      const helpCardDesc = document.getElementById("helpCardDesc");
+      const closeHelpBtn = document.getElementById("closeHelpBtn");
+      const restartHdrBtn = document.getElementById("restartHdrBtn");
+      const restartModal = document.getElementById("restartModal");
+      const confirmRestartBtn = document.getElementById("confirmRestartBtn");
+      const cancelRestartBtn = document.getElementById("cancelRestartBtn");
+      const settingsBtn = document.getElementById("settingsBtn");
+      const settingsModal = document.getElementById("settingsModal");
+      const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+      const settingsDcInput = document.getElementById("settingsDcInput");
+      const settingsAllActionsInput = document.getElementById(
+        "settingsAllActionsInput"
+      );
+      const settingsDebugInput = document.getElementById("settingsDebugInput");
+      const settingsRpWinInput = document.getElementById("settingsRpWinInput");
+      const settingsRpInput = document.getElementById("settingsRpInput");
+      const settingsDeInput = document.getElementById("settingsDeInput");
+      const settingsMInput = document.getElementById("settingsMInput");
+      const settingsTInput = document.getElementById("settingsTInput");
+      const settingsMyInput = document.getElementById("settingsMyInput");
+      const settingsTrInput = document.getElementById("settingsTrInput");
+      const skipTurnModal = document.getElementById("skipTurnModal");
+      const skipTurnBtn = document.getElementById("skipTurnBtn");
+      const trapModal = document.getElementById("trapModal");
+      const trapModalTitle = document.getElementById("trapModalTitle");
+      const trapModalDescription = document.getElementById(
+        "trapModalDescription"
+      );
+      const trapModalBtn = document.getElementById("trapModalBtn");
+
+      // =======================
+      // CONSTANTS
+      // =======================
+      const GAME_MODE = {
+        SETUP: "SETUP",
+        PLAYING: "PLAYING",
+        PAUSED: "PAUSED",
+      };
+      const CARD = {
+        RIGHT_PATH: "Right Path",
+        DEAD_END: "Dead End",
+        MONSTER: "Monster",
+        TRAP: "Trap",
+        MYSTERY: "Mystery",
+        TREASURE: "Treasure",
+      };
+      const PHASE = {
+        ACTION: "ACTION", // Choosing an action
+        RESOLVE: "RESOLVE", // Action modal doing internal choices
+        CHOOSE: "CHOOSE", // Clicking a River card to resolve
+        CONFIRM: "CONFIRM", // Display the choosen card
+        LOCKED: "LOCKED", // Monster modal / hard pause
+      };
+      const ACTIONS = [
+        {
+          name: "Forge a Path (STR)",
+          run: forgeModal,
+          description:
+            "Add 2 additional Right Path cards to the discard pile from outside the game.",
+        },
+        {
+          name: "Scout Ahead (DEX)",
+          run: scoutModal,
+          description:
+            "Reveal the top card of the deck in addition to a card in the river, choose one.",
+        },
+        {
+          name: "It's Elementary! (INT)",
+          run: elementaryModal,
+          description:
+            "Draw 3 cards from the deck, choose 1 and put it on the bottom of the deck. Shuffle the remaining cards and place them on top of the deck.",
+        },
+        {
+          name: "Careful Consideration (WIS)",
+          run: carefulModal,
+          description: "Reveal 2 cards in the river this turn, choose one.",
+        },
+        {
+          name: "Boost Morale (CHA)",
+          run: boostModal,
+          description:
+            "Remove a Dead End card in the river from the game. Draw a new card from the deck and place it face down in the river.",
+        },
+      ];
+      const DC_CONTEXT = {
+        ACTION: "ACTION",
+        TRAP: "TRAP",
+      };
+
+      // =======================
+      // SETUP STATE
+      // =======================
+      let PLAYERS = [];
+      let playerObjects = []; // Array of { name, skipNextTurn }
+      let LAB_DC = 13;
+      let SETTINGS = {
+        rpWin: 5,
+        rp: 5,
+        de: 5,
+        m: 2,
+        t: 3,
+        my: 0,
+        tr: 0,
+        allActions: false,
+        debug: false,
+        trapGeneric: 1,
+        trapDeadEnd: 1,
+        trapMonster: 1,
+        trapDiscard: 1,
+      };
+      let initialRightPathCount = 5;
+
+      // =======================
+      // GAME STATE
+      // =======================
+      let gameMode = GAME_MODE.SETUP;
+      let gameStarted = false;
+      let phase = PHASE.ACTION;
+      let availableActions = new Set();
+      let usedActions = new Set();
+      let currentPlayer = 0;
+      let progress = 0;
+      let monsterThreat = 0;
+      let deck = [];
+      let discard = [];
+      let river = [];
+      let pendingActionIndex = null;
+      let pendingResolvedCard = null;
+      let pendingReplaceIndex = null;
+      let pendingDCResolvedCard = null;
+      let scoutPending = null;
+      let elementaryPending = null;
+      let gameOver = false;
+      let dcContext = null;
+
+      // =======================
+      // INITIAL SETUP
+      // =======================
+      addDefaultPlayers();
+      settingsBtn.addEventListener("click", openSettings);
+      addPlayerBtn.addEventListener("click", () => addPlayer());
+      startGameBtn.addEventListener("click", startGame);
+      applySettingsBtn.addEventListener("click", applySettings);
+      endMonsterBtn.addEventListener("click", endMonster);
+      dcPassBtn.addEventListener("click", dcPass);
+      dcFailBtn.addEventListener("click", dcFail);
+      confirmContinueBtn.addEventListener("click", confirmResolution);
+      restartHdrBtn.addEventListener("click", () => {
+        showRestartModal();
+      });
+      confirmRestartBtn.addEventListener("click", () => {
+        restartModal.style.display = "none";
+        restartGame();
+      });
+      cancelRestartBtn.addEventListener("click", () => {
+        restartModal.style.display = "none";
+      });
+      helpBtn.addEventListener("click", () => {
+        helpModal.style.display = "flex";
+      });
+      closeHelpBtn.addEventListener("click", () => {
+        helpModal.style.display = "none";
+      });
+      closeSettingsBtn.addEventListener("click", () => {
+        settingsModal.style.display = "none";
+      });
+      skipTurnBtn.addEventListener("click", () => {
+        skipTurnModal.style.display = "none";
+        endTurn();
+      });
+      trapModalBtn.addEventListener("click", () => {
+        trapModal.style.display = "none";
+        setPhase(PHASE.CONFIRM);
+        render();
+      });
+
+      document.querySelectorAll(".help-tabs button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tab = btn.dataset.tab;
+
+          document
+            .querySelectorAll(".help-tabs button")
+            .forEach((b) => b.classList.remove("active"));
+          document
+            .querySelectorAll(".help-panel")
+            .forEach((p) => p.classList.remove("active"));
+
+          btn.classList.add("active");
+          document.getElementById("help-" + tab).classList.add("active");
+        });
+      });
+      document.querySelectorAll(".help-card-list li").forEach((li) => {
+        li.addEventListener("mouseenter", () => {
+          const type = li.dataset.card;
+          const desc = li.dataset.desc;
+
+          helpCardPreview.className = "card " + type;
+          helpCardPreview.textContent = li.textContent;
+          helpCardDesc.textContent = desc;
+        });
+      });
+
+      function addDefaultPlayers() {
+        [
+          "Elle Meadowlark",
+          "Jer-ald Halfspear",
+          "Lodge Blackmunn",
+          "Orah",
+          "Wallykazaam",
+        ].forEach((n) => addPlayer(n));
+      }
+
+      function addPlayer(name = "") {
+        const row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.gap = "6px";
+
+        const input = document.createElement("input");
+        input.placeholder = "Player Name";
+        input.value = name;
+
+        const upBtn = document.createElement("button");
+        upBtn.textContent = "⬆";
+        upBtn.title = "Move up";
+        upBtn.style.padding = "4px 6px";
+
+        const downBtn = document.createElement("button");
+        downBtn.textContent = "⬇";
+        downBtn.title = "Move down";
+        downBtn.style.padding = "4px 6px";
+
+        const removeBtn = document.createElement("button");
+        removeBtn.textContent = "✖";
+        removeBtn.title = "Remove player";
+        removeBtn.classList.add("player-remove");
+        removeBtn.style.padding = "4px 8px";
+
+        upBtn.addEventListener("click", () => {
+          const prev = row.previousElementSibling;
+          if (prev) {
+            playerInputs.insertBefore(row, prev);
+            enforceMinimumPlayers();
+          }
+        });
+
+        downBtn.addEventListener("click", () => {
+          const next = row.nextElementSibling;
+          if (next) {
+            playerInputs.insertBefore(next, row);
+            enforceMinimumPlayers();
+          }
+        });
+
+        removeBtn.addEventListener("click", () => {
+          row.remove();
+          enforceMinimumPlayers();
+        });
+
+        row.appendChild(input);
+        row.appendChild(upBtn);
+        row.appendChild(downBtn);
+        row.appendChild(removeBtn);
+        playerInputs.appendChild(row);
+
+        enforceMinimumPlayers();
+      }
+
+      function enforceMinimumPlayers(min = 2) {
+        const rows = [...playerInputs.children];
+        const tooFew = rows.length <= min;
+
+        rows.forEach((row, index) => {
+          const [input, upBtn, downBtn, removeBtn] = row.children;
+
+          upBtn.disabled = index === 0;
+          downBtn.disabled = index === rows.length - 1;
+
+          removeBtn.disabled = tooFew;
+          removeBtn.classList.toggle("disabled", tooFew);
+        });
+      }
+
+      function reconcileActions() {
+        const allowed = actionsPerRound();
+
+        if (availableActions.size > allowed) {
+          const arr = [...availableActions];
+          shuffle(arr);
+          availableActions = new Set(arr.slice(0, allowed));
+        }
+      }
+
+      function startGame() {
+        if (gameStarted) return;
+        readSettingsFromUI();
+        resetGameState();
+        initGame();
+        gameMode = GAME_MODE.PLAYING;
+        gameStarted = true;
+        settingsModal.style.display = "none";
+      }
+
+      function applySettings() {
+        if (!gameStarted) return;
+        readSettingsFromUI();
+        reconcileGameState();
+        settingsModal.style.display = "none";
+        render();
+      }
+
+      function showRestartModal() {
+        restartModal.style.display = "flex";
+      }
+
+      function openSettings() {
+        settingsModal.style.display = "flex";
+        document.getElementById("startGameBtn").style.display = gameStarted
+          ? "none"
+          : "inline-block";
+        document.getElementById("closeSettingsBtn").style.display = gameStarted
+          ? "inline-block"
+          : "none";
+        document
+          .querySelectorAll(".pre-game-only")
+          .forEach((el) => el.classList.toggle("setting-locked", gameStarted));
+        document
+          .querySelectorAll(".mid-game-only")
+          .forEach((el) => (el.style.display = gameStarted ? "block" : "none"));
+
+        if (!gameStarted) {
+          populateSettingsFromState();
+        }
+      }
+
+      function restartGame() {
+        resetGameState();
+        gameMode = GAME_MODE.SETUP;
+        openSettings();
+      }
+
+      function resetGameState() {
+        gameStarted = false;
+
+        // Core state
+        phase = PHASE.ACTION;
+        progress = 0;
+        monsterThreat = 0;
+        gameOver = false;
+
+        // Turn / action state
+        availableActions = new Set();
+        usedActions = new Set();
+        pendingActionIndex = null;
+        pendingResolvedCard = null;
+        scoutPending = null;
+        elementaryPending = null;
+        river = [];
+
+        // UI / modals
+        monsterModal.style.display = "none";
+        actionModal.style.display = "none";
+        dcModal.style.display = "none";
+        confirmBar.style.display = "none";
+        victoryModal.style.display = "none";
+        skipTurnModal.style.display = "none";
+
+        // Logs & debug
+        logEl.innerHTML = "";
+        debugEl.textContent = "";
+      }
+
+      function populateSettingsFromState() {
+        settingsDcInput.value = LAB_DC;
+        settingsRpWinInput.value = SETTINGS.rpWin;
+        settingsRpInput.value = SETTINGS.rp;
+        settingsDeInput.value = SETTINGS.de;
+        settingsMInput.value = SETTINGS.m;
+        settingsTInput.checked = SETTINGS.t;
+        settingsMyInput.value = SETTINGS.my;
+        settingsTrInput.value = SETTINGS.tr;
+        settingsAllActionsInput.checked = SETTINGS.allActions;
+        settingsDebugInput.checked = SETTINGS.debug;
+        settingsTrapGenericInput.value = SETTINGS.trapGeneric;
+        settingsTrapDeadEndInput.value = SETTINGS.trapDeadEnd;
+        settingsTrapMonsterInput.value = SETTINGS.trapMonster;
+        settingsTrapDiscardInput.value = SETTINGS.trapDiscard;
+        // Update trap config panel visibility based on current Trap Cards setting
+        trapConfigPanel.style.display = SETTINGS.t > 0 ? "block" : "none";
+      }
+
+      function readSettingsFromUI() {
+        // Calculate total trap count from individual trap types
+        const totalTraps = settingsTInput.checked
+          ? +settingsTrapGenericInput.value +
+            +settingsTrapDeadEndInput.value +
+            +settingsTrapMonsterInput.value +
+            +settingsTrapDiscardInput.value
+          : 0;
+
+        SETTINGS = {
+          rpWin: +settingsRpWinInput.value,
+          rp: +settingsRpInput.value,
+          de: +settingsDeInput.value,
+          m: +settingsMInput.value,
+          t: totalTraps,
+          my: +settingsMyInput.value,
+          tr: +settingsTrInput.value,
+          allActions: settingsAllActionsInput.checked,
+          debug: settingsDebugInput.checked,
+          trapGeneric: +settingsTrapGenericInput.value,
+          trapDeadEnd: +settingsTrapDeadEndInput.value,
+          trapMonster: +settingsTrapMonsterInput.value,
+          trapDiscard: +settingsTrapDiscardInput.value,
+        };
+
+        LAB_DC = +settingsDcInput.value;
+        PLAYERS = [...playerInputs.querySelectorAll("input")].map(
+          (i) => i.value || "Player"
+        );
+      }
+
+      function reconcileGameState() {
+        // Clamp current player index
+        currentPlayer %= PLAYERS.length;
+        // Update win / monster thresholds safely
+        progress = Math.min(progress, SETTINGS.rpWin - 1);
+        monsterThreat = Math.min(monsterThreat, SETTINGS.m - 1);
+        // Rebuild deck if counts changed
+        if (!gameStarted) {
+          makeDeck();
+          drawToRiver();
+        }
+        reconcileActions();
+      }
+
+      // =======================
+      // GAME LOGIC
+      // =======================
+      function initGame() {
+        makeDeck();
+        drawToRiver();
+        usedActions.clear();
+        availableActions = pickRandomActions(actionsPerRound());
+        log(`New round: ${availableActions.size} actions available.`);
+        render();
+      }
+
+      function makeDeck() {
+        deck = [];
+        discard = [];
+        river = [];
+        addCards(CARD.RIGHT_PATH, SETTINGS.rp);
+        addCards(CARD.DEAD_END, SETTINGS.de);
+        addCards(CARD.MONSTER, SETTINGS.m);
+        if (SETTINGS.t) {
+          addTrapCards(SETTINGS.trapGeneric, "generic");
+          addTrapCards(SETTINGS.trapDeadEnd, "deadEnd");
+          addTrapCards(SETTINGS.trapMonster, "monster");
+          addTrapCards(SETTINGS.trapDiscard, "discard");
+        }
+        addCards(CARD.MYSTERY, SETTINGS.my);
+        addCards(CARD.TREASURE, SETTINGS.tr);
+        shuffle(deck);
+        // Initialize player objects with skip flags
+        playerObjects = PLAYERS.map((name) => ({ name, skipNextTurn: false }));
+        initialRightPathCount = SETTINGS.rp;
+      }
+
+      function addCards(type, n) {
+        for (let i = 0; i < n; i++) {
+          deck.push({ type, revealed: false });
+        }
+      }
+
+      function addTrapCards(n, trapType) {
+        for (let i = 0; i < n; i++) {
+          deck.push({ type: CARD.TRAP, trapType, revealed: false });
+        }
+      }
+
+      function shuffle(a) {
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+      }
+
+      function drawToRiver() {
+        while (river.length < 3) {
+          const card = drawTop();
+          card.revealed = false;
+          river.push(card);
+        }
+      }
+
+      function cardClass(type) {
+        return type.toLowerCase().replace(" ", "");
+      }
+
+      function discardCard(card) {
+        discard.push(card);
+      }
+
+      function applyCardEffects(card) {
+        switch (card.type) {
+          case CARD.RIGHT_PATH:
+            progress++;
+            break;
+
+          case CARD.MONSTER:
+            monsterThreat++;
+            break;
+
+          case CARD.DEAD_END:
+            break;
+
+          case CARD.TRAP:
+            log(`A trap is triggered! ${card.type} - ${card.trapType}`);
+            pendingDCResolvedCard = card;
+            dcContext = DC_CONTEXT.TRAP;
+            showDCModal();
+        }
+      }
+
+      function resolveRiverCard(index) {
+        if (gameOver) return;
+        if (phase !== PHASE.CHOOSE) return; // Guard: only resolve during CHOOSE phase
+
+        const card = river[index];
+        card.revealed = true;
+
+        log(
+          `${PLAYERS[currentPlayer]} resolves ${card.type} (River card ${
+            index + 1
+          })`
+        );
+
+        pendingResolvedCard = card;
+
+        applyCardEffects(card);
+
+        if (card.type !== CARD.TRAP) {
+          phase = PHASE.CONFIRM;
+        }
+
+        render();
+      }
+
+      function resolveDeckCard(card) {
+        log(`${PLAYERS[currentPlayer]} resolves ${card.type}`);
+
+        pendingResolvedCard = card;
+
+        applyCardEffects(card);
+
+        if (card.type !== CARD.TRAP) {
+          setPhase(PHASE.CONFIRM);
+        }
+
+        render();
+      }
+
+      function resolveTrap(card) {
+        pendingDCResolvedCard = null;
+        const trapType = card.trapType;
+        let trapTitle = "Trap Triggered!";
+        let trapDescription = "";
+
+        switch (trapType) {
+          case "generic":
+            trapTitle = "Generic Trap";
+            trapDescription =
+              "The Trap triggers, and will be resolved at the table.";
+            log("Generic Trap: Resolve at the table.");
+            break;
+
+          case "deadEnd":
+            trapTitle = "Dead End Trap";
+            trapDescription = "A Dead End appears in the River!";
+            log("Dead End Trap: A Dead End replaces the Trap card!");
+            // Replace the trap card with a Dead End immediately
+            const trapIndex = river.indexOf(card);
+            if (trapIndex >= 0) {
+              river[trapIndex] = { type: CARD.DEAD_END, revealed: true };
+            }
+            break;
+
+          case "monster":
+            trapTitle = "Monster Trap";
+            trapDescription = `A Monster emerges and is added to the top of the deck! You must skip your next turn!`;
+            log("Monster Trap: A Monster emerges! Added to top of deck.");
+            log(`${PLAYERS[currentPlayer]} must skip their next turn!`);
+            // Add Monster to top of deck
+            putOnTop({ type: CARD.MONSTER, revealed: false });
+            // Mark current player to skip next turn
+            playerObjects[currentPlayer].skipNextTurn = true;
+            break;
+
+          case "discard":
+            trapTitle = "Discard Right Path Trap";
+            log("Discard Trap: Remove extra Right path card from the game.");
+            // Count Right Path cards across entire game state
+            const rpInDeck = deck.filter(
+              (c) => c.type === CARD.RIGHT_PATH
+            ).length;
+            const rpInDiscardPile = discard.filter(
+              (c) => c.type === CARD.RIGHT_PATH
+            ).length;
+            const rpInRiver = river.filter(
+              (c) => c.type === CARD.RIGHT_PATH
+            ).length;
+            const totalRightPaths = rpInDeck + rpInDiscardPile + rpInRiver;
+
+            // Only remove if there are more than the starting count
+            if (totalRightPaths > initialRightPathCount) {
+              // Find and remove one Right Path from discard (or river as fallback)
+              let rpIndex = discard.findIndex(
+                (c) => c.type === CARD.RIGHT_PATH
+              );
+              if (rpIndex >= 0) {
+                discard.splice(rpIndex, 1);
+                trapDescription = "A Right Path card is destroyed!";
+                log("Discard Trap: A Right Path card is destroyed!");
+              } else {
+                // Fallback: try to remove from river
+                rpIndex = river.findIndex((c) => c.type === CARD.RIGHT_PATH);
+                if (rpIndex >= 0) {
+                  river.splice(rpIndex, 1);
+                  trapDescription = "A Right Path card is destroyed!";
+                  log("Discard Trap: A Right Path card is destroyed!");
+                }
+              }
+            } else {
+              trapDescription =
+                "The trap triggers, but no extra Right Path cards are available to remove.";
+              log(
+                "Discard Trap triggered, but no extra Right Path cards to remove."
+              );
+            }
+            break;
+        }
+
+        // Show trap modal
+        trapModalTitle.textContent = trapTitle;
+        trapModalDescription.textContent = trapDescription;
+        trapModal.style.display = "flex";
+      }
+
+      function dcPass() {
+        closeDCModal();
+        switch (dcContext) {
+          case DC_CONTEXT.ACTION:
+            const action = ACTIONS[pendingActionIndex];
+            log(`✔ Passed: ${action.name}`);
+            action.run();
+            break;
+          case DC_CONTEXT.TRAP:
+            log("✔ Trap check passed");
+            setPhase(PHASE.CONFIRM);
+            render();
+            break;
+        }
+        dcContext = null;
+      }
+
+      function dcFail() {
+        closeDCModal();
+        switch (dcContext) {
+          case DC_CONTEXT.ACTION:
+            const action = ACTIONS[pendingActionIndex];
+            log(`✖ Failed: ${action.name} (no effect)`);
+            pendingActionIndex = null;
+            closeAction();
+            break;
+          case DC_CONTEXT.TRAP:
+            log("✖ Trap check failed");
+            // setPhase(PHASE.CONFIRM);
+            // render();
+            resolveTrap(pendingDCResolvedCard);
+            break;
+        }
+        dcContext = null;
+      }
+
+      function checkForMonster() {
+        if (monsterThreat >= SETTINGS.m) {
+          monsterThreat = 0;
+          phase = PHASE.LOCKED;
+          monsterModal.style.display = "flex";
+          return true;
+        }
+        return false;
+      }
+
+      function pickRandomActions(n) {
+        const indices = ACTIONS.map((_, i) => i);
+        shuffle(indices);
+        return new Set(indices.slice(0, n));
+      }
+
+      function resetActionsForNewRound() {
+        usedActions.clear();
+        availableActions = pickRandomActions(actionsPerRound());
+        log(`New round: ${availableActions.size} actions available.`);
+      }
+
+      function ensureDeck(count) {
+        while (deck.length < count && discard.length) {
+          deck = discard;
+          discard = [];
+          shuffle(deck);
+        }
+      }
+
+      function setPhase(p) {
+        if (SETTINGS.debug) {
+          log(`Phase Change: ${phase} → ${p}`);
+        }
+        phase = p;
+      }
+
+      function actionsPerRound() {
+        return SETTINGS.allActions
+          ? ACTIONS.length
+          : Math.max(0, PLAYERS.length - 1);
+      }
+
+      // =======================
+      // ACTIONS
+      // =======================
+      function useAction(index) {
+        if (gameOver) return;
+
+        if (phase !== PHASE.ACTION) return;
+
+        if (!availableActions.has(index)) return;
+        if (usedActions.has(index)) return;
+
+        usedActions.add(index);
+        setPhase(PHASE.RESOLVE);
+        pendingActionIndex = index;
+
+        log(`${PLAYERS[currentPlayer]} uses ${ACTIONS[index].name}`);
+        dcContext = DC_CONTEXT.ACTION;
+        showDCModal();
+        render();
+      }
+
+      function runCardChoice({
+        title,
+        instruction,
+        cards,
+        labels = [],
+        selectableFilter = () => true,
+        onChoose,
+        hideRevealed = false,
+      }) {
+        actionContent.innerHTML = `<h3>${title}</h3><p>${instruction}</p>`;
+
+        const row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.gap = "12px";
+        row.style.justifyContent = "center";
+
+        cards.forEach((card, i) => {
+          const col = document.createElement("div");
+          col.style.display = "flex";
+          col.style.flexDirection = "column";
+          col.style.alignItems = "center";
+          col.style.gap = "4px";
+
+          // Label above the card
+          if (labels[i]) {
+            const label = document.createElement("div");
+            label.className = "card-label";
+            label.textContent = labels[i];
+            label.style.fontWeight = "bold";
+            col.appendChild(label);
+          }
+
+          // The card itself
+          const d = document.createElement("div");
+          if (!card.revealed || hideRevealed) {
+            d.className = "card face-down";
+            d.textContent = "Labyrinth Card Minigame";
+          } else {
+            d.className = "card " + cardClass(card.type);
+            d.textContent = card.type;
+          }
+
+          const selectable = selectableFilter(card, i);
+          if (!selectable) {
+            d.classList.add("disabled");
+            d.style.cursor = "not-allowed";
+          }
+
+          if (SETTINGS.debug) {
+            d.title = card.type + (card.trapType ? ` (${card.trapType})` : "");
+          }
+
+          d.addEventListener("click", () => {
+            if (!selectable) return;
+            onChoose(i, card);
+          });
+
+          col.appendChild(d);
+          row.appendChild(col);
+        });
+
+        actionContent.appendChild(row);
+        actionModal.style.display = "flex";
+      }
+
+      function forgeModal() {
+        showAction(
+          `<h3>Forge a Path</h3><p>Add 2 Right Path cards to the discard pile.</p><button id="confirmForge">Confirm</button>`
+        );
+        document
+          .getElementById("confirmForge")
+          .addEventListener("click", () => {
+            for (let i = 0; i < 2; i++) {
+              discard.push({ type: CARD.RIGHT_PATH, revealed: false });
+            }
+            closeAction({ nextPhase: PHASE.CHOOSE });
+          });
+      }
+
+      function scoutModal() {
+        ensureDeck(1);
+
+        const deckCard = drawCommitted();
+        deckCard.revealed = true;
+
+        setPhase(PHASE.CHOOSE);
+
+        runCardChoice({
+          title: "Scout Ahead",
+          instruction: "Select one River card to examine.",
+          cards: river,
+          selectableFilter: (card) => !card.revealed,
+          onChoose: (chosenIdx) => {
+            const riverCard = river[chosenIdx];
+            riverCard.revealed = true;
+
+            chooseOneToResolve({
+              title: "Scout Ahead",
+              instruction: "Which card do you want to resolve?",
+              candidates: [
+                {
+                  card: riverCard,
+                  source: "river",
+                  index: chosenIdx,
+                },
+                { card: deckCard, source: "deck" },
+              ],
+            });
+          },
+        });
+      }
+
+      function elementaryModal() {
+        ensureDeck(3);
+
+        const drawn = drawCommittedN(3);
+        drawn.forEach((c) => (c.revealed = true));
+
+        runCardChoice({
+          title: "It's Elementary!",
+          instruction: "Choose one card to place on the bottom of the deck.",
+          cards: drawn,
+          onChoose: (i) => {
+            const chosen = drawn[i];
+            const rest = drawn.filter((_, idx) => idx !== i);
+
+            putOnBottom(chosen); // bottom of deck
+            shuffle(rest);
+            rest.forEach(putOnTop); // shuffled cards back on top
+
+            closeAction({ nextPhase: PHASE.CHOOSE });
+          },
+        });
+      }
+
+      function carefulModal() {
+        const viable = river
+          .map((c, i) => ({ card: c, index: i }))
+          .filter(
+            ({ card }) => !(card.revealed && card.type === CARD.DEAD_END)
+          );
+
+        // CASE 0: No viable cards
+        if (viable.length === 0) {
+          log("Careful Consideration finds no viable paths.");
+          closeAction({ nextPhase: PHASE.CHOOSE });
+          return;
+        }
+
+        // CASE 1: Exactly one viable → fallback to deck + river choice
+        if (viable.length === 1) {
+          ensureDeck(1);
+
+          const riverPick = viable[0];
+          const deckCard = drawCommitted();
+
+          riverPick.card.revealed = true;
+          deckCard.revealed = true;
+
+          chooseOneToResolve({
+            title: "Careful Consideration",
+            instruction:
+              "Only one viable River card remains. Choose which card to resolve.",
+            candidates: [
+              {
+                card: riverPick.card,
+                source: "river",
+                index: riverPick.index,
+              },
+              { card: deckCard, source: "deck" },
+            ],
+          });
+
+          return;
+        }
+
+        // CASE 2: Normal Careful Consideration (pick 2 river cards)
+        runCardChoice({
+          title: "Careful Consideration",
+          instruction: "Select the first River card to inspect.",
+          cards: river,
+          selectableFilter: (card) =>
+            !(card.revealed && card.type === CARD.DEAD_END),
+          onChoose: (i1, c1) => {
+            c1.revealed = true;
+
+            runCardChoice({
+              title: "Careful Consideration",
+              instruction: "Select the second River card to inspect.",
+              cards: river,
+              selectableFilter: (card, i) =>
+                i !== i1 && !(card.revealed && card.type === CARD.DEAD_END),
+              onChoose: (i2, c2) => {
+                c2.revealed = true;
+
+                chooseOneToResolve({
+                  title: "Careful Consideration",
+                  instruction: "Choose one card to resolve.",
+                  candidates: [
+                    { card: c1, source: "river", index: i1 },
+                    { card: c2, source: "river", index: i2 },
+                  ],
+                });
+              },
+            });
+          },
+        });
+      }
+
+      function boostModal() {
+        showAction(
+          '<h3>Boost Morale</h3><p>Remove one Dead End from the River.</p><button id="boostBtn">Confirm</button>'
+        );
+        document.getElementById("boostBtn").addEventListener("click", () => {
+          removeDeadEnd();
+          drawToRiver();
+          closeAction({ nextPhase: PHASE.CHOOSE });
+        });
+      }
+
+      function chooseOneToResolve({
+        title,
+        instruction,
+        candidates, // [{ card, source: "river"|"deck", index? }]
+      }) {
+        setPhase(PHASE.CHOOSE);
+
+        runCardChoice({
+          title,
+          instruction,
+          cards: candidates.map((c) => c.card),
+          labels: candidates.map((c) =>
+            c.source === "river" ? "River Card" : "Top of Deck"
+          ),
+          selectableFilter: () => true,
+          onChoose: (chosenIdx) => {
+            const chosen = candidates[chosenIdx];
+
+            candidates.forEach((c, i) => {
+              if (i === chosenIdx) return;
+
+              c.card.revealed = false;
+              discardCard(c.card);
+
+              if (c.source === "river") {
+                pendingReplaceIndex = c.index;
+              }
+            });
+
+            actionModal.style.display = "none";
+
+            if (chosen.source === "deck") {
+              resolveDeckCard(chosen.card);
+            } else {
+              resolveRiverCard(chosen.index);
+            }
+          },
+        });
+      }
+
+      function showDCModal() {
+        if (!dcContext) {
+          console.warn("DC modal opened without context");
+        }
+        dcModal.style.display = "flex";
+      }
+
+      function closeDCModal() {
+        dcModal.style.display = "none";
+      }
+
+      function showAction(html) {
+        actionContent.innerHTML = html;
+        actionModal.style.display = "flex";
+      }
+
+      function closeAction({ nextPhase = PHASE.CHOOSE } = {}) {
+        actionModal.style.display = "none";
+        // GOTCHA: If we were heading to CHOOSE but there are no valid cards,
+        // jump straight to CONFIRM cleanup instead
+        if (
+          nextPhase === PHASE.CHOOSE &&
+          !hasUnresolvedRiverCard() &&
+          pendingResolvedCard
+        ) {
+          setPhase(PHASE.CONFIRM);
+        } else {
+          setPhase(nextPhase);
+        }
+
+        render();
+      }
+
+      function hasUnresolvedRiverCard() {
+        return river.some(
+          (c) => !c.revealed && !(c.type === CARD.DEAD_END && c.revealed)
+        );
+      }
+
+      // =======================
+      // TURN FLOW
+      // =======================
+      function endMonster() {
+        monsterModal.style.display = "none";
+        setPhase(PHASE.ACTION);
+        endTurn();
+      }
+
+      function endTurn() {
+        setPhase(PHASE.ACTION);
+        currentPlayer = (currentPlayer + 1) % PLAYERS.length;
+        if (usedActions.size >= availableActions.size) {
+          resetActionsForNewRound();
+        }
+        drawToRiver();
+
+        // Check if the current player needs to skip their turn
+        if (playerObjects[currentPlayer].skipNextTurn) {
+          playerObjects[currentPlayer].skipNextTurn = false;
+          skipTurnModal.style.display = "flex";
+          render();
+          return;
+        }
+
+        render();
+      }
+
+      function removeDeadEnd() {
+        const i = river.findIndex(
+          (c) => c.type === CARD.DEAD_END && c.revealed
+        );
+        discardCard(river[i]);
+        if (i >= 0) river.splice(i, 1);
+      }
+
+      function checkDeadEndOverflow() {
+        if (
+          river.length === 3 &&
+          river.every((c) => c.type === CARD.DEAD_END && c.revealed)
+        ) {
+          monsterThreat++;
+          log("Three Dead Ends! Monster Threat increases.");
+          // Clear the River completely
+          river.forEach(discardCard);
+          river = [];
+          // Monster check still happens
+          return checkForMonster();
+        }
+        return false;
+      }
+
+      function confirmResolution() {
+        if (gameOver) return;
+        const resolved = pendingResolvedCard;
+        pendingResolvedCard = null;
+
+        if (checkDeadEndOverflow()) return;
+        river.forEach((c) => {
+          if (c !== resolved) discardCard(c);
+        });
+        if (resolved.type !== CARD.DEAD_END) {
+          discardCard(resolved);
+        }
+        river = river.filter((c) => c.type === CARD.DEAD_END);
+        if (!checkForMonster()) {
+          endTurn();
+        }
+      }
+
+      // =======================
+      // RENDER
+      // =======================
+      function render() {
+        actionsEl.parentElement.classList.toggle(
+          "active-pane",
+          phase === PHASE.ACTION
+        );
+
+        riverEl.parentElement.classList.toggle(
+          "active-pane",
+          phase === PHASE.CHOOSE
+        );
+        progressBar.classList.toggle("danger", progress >= SETTINGS.rpWin - 1);
+        monsterBar.classList.toggle("danger", monsterThreat >= SETTINGS.m - 1);
+
+        progressEl.textContent = progress;
+        monsterEl.textContent = monsterThreat;
+        deckCount.textContent = deck.length;
+        discardCount.textContent = discard.length;
+        dcValue.textContent = LAB_DC;
+        progressMax.textContent = SETTINGS.rpWin;
+        monsterMax.textContent = SETTINGS.m;
+        progressBar.style.width = (progress / SETTINGS.rpWin) * 100 + "%";
+        monsterBar.style.width = (monsterThreat / SETTINGS.m) * 100 + "%";
+
+        riverEl.innerHTML = "";
+        river.forEach((c, i) => {
+          const d = document.createElement("div");
+
+          if (c === pendingResolvedCard && phase === PHASE.CONFIRM) {
+            d.classList.add("resolved");
+          }
+
+          if (c.revealed) {
+            d.className = "card " + cardClass(c.type);
+            d.textContent = c.type;
+          } else {
+            d.className = "card face-down";
+            d.textContent = "Labyrinth Card Minigame";
+          }
+
+          if (SETTINGS.debug) {
+            d.title = c.type + (c.trapType ? ` (${c.trapType})` : "");
+          }
+
+          d.addEventListener("click", () => {
+            if (phase !== PHASE.CHOOSE) return;
+            if (c.type === CARD.DEAD_END && c.revealed) return;
+            if (!c.revealed) resolveRiverCard(i);
+          });
+
+          riverEl.appendChild(d);
+
+          if (SETTINGS.debug) {
+            const badge = document.createElement("div");
+            badge.textContent = i;
+            badge.style.position = "absolute";
+            badge.style.top = "4px";
+            badge.style.left = "6px";
+            badge.style.fontSize = "0.75rem";
+            badge.style.opacity = "0.7";
+            d.style.position = "relative";
+            d.appendChild(badge);
+          }
+        });
+
+        actionsEl.innerHTML = "";
+        ACTIONS.forEach((a, i) => {
+          const b = document.createElement("button");
+          b.textContent = a.name;
+          const unavailable =
+            !availableActions.has(i) ||
+            usedActions.has(i) ||
+            playerObjects[currentPlayer].skipNextTurn;
+          if (unavailable) {
+            b.classList.add("disabled");
+          }
+          if (usedActions.has(i)) {
+            b.classList.add("used");
+          }
+          b.addEventListener("click", () => useAction(i));
+          b.addEventListener("mouseenter", () => {
+            if (playerObjects[currentPlayer].skipNextTurn) {
+              actionDescriptionEl.textContent =
+                "Actions are disabled because this player's turn is skipped.";
+            } else if (!availableActions.has(i)) {
+              actionDescriptionEl.textContent =
+                "This action is not available this round.";
+            } else if (usedActions.has(i)) {
+              actionDescriptionEl.textContent =
+                "This action has already been used this round.";
+            } else {
+              actionDescriptionEl.textContent = a.description;
+            }
+          });
+          b.addEventListener("mouseleave", () => {
+            actionDescriptionEl.textContent =
+              "Hover over an action to see its description.";
+          });
+          actionsEl.appendChild(b);
+        });
+
+        playerListEl.className = "player-track";
+        playerListEl.innerHTML = "";
+        const orderedPlayers = [
+          ...PLAYERS.slice(currentPlayer),
+          ...PLAYERS.slice(0, currentPlayer),
+        ];
+        orderedPlayers.forEach((p, i) => {
+          const li = document.createElement("li");
+          const playerIndex = (currentPlayer + i) % PLAYERS.length;
+          const isSkipped = playerObjects[playerIndex].skipNextTurn;
+
+          if (i === 0) {
+            li.classList.add("active");
+            if (isSkipped) {
+              li.classList.add("skipped");
+            }
+            li.innerHTML = `
+    <span class="player-active-label">ACTIVE PLAYER</span>
+    <span class="player-active-name">${p}</span>
+  `;
+          } else if (i === 1) {
+            li.classList.add("up-next");
+            if (isSkipped) {
+              li.classList.add("skipped");
+            }
+            li.textContent = p;
+          } else {
+            li.classList.add("future");
+            if (isSkipped) {
+              li.classList.add("skipped");
+            }
+            li.textContent = p;
+          }
+
+          playerListEl.appendChild(li);
+        });
+
+        confirmBar.style.display = phase === PHASE.CONFIRM ? "flex" : "none";
+
+        if (SETTINGS.debug) {
+          debugRow.style.display = "flex";
+          debugEl.textContent = JSON.stringify(
+            {
+              phase,
+              currentPlayer: PLAYERS[currentPlayer],
+              availableActions: [...availableActions],
+              usedActions: [...usedActions],
+              pendingActionIndex,
+              pendingResolvedCard: pendingResolvedCard
+                ? {
+                    type: pendingResolvedCard.type,
+                    trapType: pendingResolvedCard.trapType || null,
+                  }
+                : null,
+
+              deck: deck.map((c, i) => ({
+                i,
+                type: c.type,
+                trapType: c.trapType || null,
+                revealed: c.revealed,
+              })),
+
+              discard: discard.map((c, i) => ({
+                i,
+                type: c.type,
+                trapType: c.trapType || null,
+              })),
+
+              river: river.map((c, i) => ({
+                i,
+                type: c.type,
+                trapType: c.trapType || null,
+                revealed: c.revealed,
+              })),
+            },
+            null,
+            2
+          );
+        } else {
+          debugRow.style.display = "none";
+        }
+      }
+
+      function log(msg) {
+        logEl.innerHTML += msg + "<br>";
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function clamp(n) {
+        return Math.max(0, n | 0);
+      }
+
+      // DECK CONVENTION:
+      // deck[0] === TOP of deck
+      // deck[deck.length - 1] === BOTTOM of deck
+      // Always use helper functions to manipulate the deck
+      function drawTop() {
+        if (deck.length === 0) {
+          if (discard.length === 0) {
+            throw new Error("Invariant violated: no cards in deck or discard");
+          }
+          deck = discard;
+          discard = [];
+          shuffle(deck);
+        }
+        return deck.shift();
+      }
+
+      function drawCommitted() {
+        return drawCommittedN(1)[0];
+      }
+
+      function drawCommittedN(n = 1) {
+        const drawn = [];
+        for (let i = 0; i < n; i++) {
+          drawn.push(drawTop());
+        }
+        return drawn;
+      }
+
+      function putOnTop(card) {
+        deck.unshift(card);
+      }
+
+      function putOnBottom(card) {
+        deck.push(card);
+      }
+
+      function isAnyModalOpen() {
+        return [
+          monsterModal,
+          actionModal,
+          dcModal,
+          victoryModal,
+          restartModal,
+          helpModal,
+          skipTurnModal,
+        ].some((m) => m.style.display === "flex");
+      }
+
+      // status element shortcuts
+      const progressEl = document.getElementById("progress");
+      const monsterEl = document.getElementById("monster");
+      const deckCount = document.getElementById("deckCount");
+      const discardCount = document.getElementById("discardCount");
+
+      // =======================
+      // KEYBOARD SHORTCUTS
+      // =======================
+      document.addEventListener("keydown", (e) => {
+        if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+          log(`key pressed inside input, ignoring`);
+          return;
+        }
+
+        const gameIsActive = game.style.display === "block";
+        if (!gameIsActive) {
+          log(`key pressed inside input, ignoring`);
+          return;
+        }
+
+        if (isAnyModalOpen()) return;
+
+        const key = e.key.toLowerCase();
+        switch (key) {
+          case "d":
+            SETTINGS.debug = !SETTINGS.debug;
+            log(`Debug mode ${SETTINGS.debug ? "enabled" : "disabled"}`);
+            render();
+            break;
+          case "h":
+            const isOpen = helpModal.style.display === "flex";
+            helpModal.style.display = isOpen ? "none" : "flex";
+            break;
+          case "r":
+            showRestartModal();
+            break;
+          case "s":
+            openSettings();
+            break;
+          default:
+            break;
+        }
+      });
+
+      // =======================
+      // DEBUG
+      // =======================
+      copyDebugBtn.addEventListener("click", () => {
+        navigator.clipboard
+          .writeText(debugEl.textContent)
+          .then(() => log("Debug data copied!"))
+          .catch((err) => log("Failed to copy debug data: " + err));
+      });
+
+      game.style.display = "block";
+      populateSettingsFromState();
+      openSettings();
+
+      // Toggle trap config panel visibility based on Trap Cards checkbox
+      settingsTInput.addEventListener("change", () => {
+        trapConfigPanel.style.display = settingsTInput.checked
+          ? "block"
+          : "none";
+      });
+    </script>
+  </body>
+</html>
